@@ -2115,16 +2115,17 @@ function makeQuest() {
   let target;
 
   switch (kind) {
-    case "clicks": target = 20 + Math.floor(Math.random() * 31); break;
+    case "clicks": target = 25 + Math.floor(Math.random() * 36); break;
     case "crits": target = 2 + Math.floor(Math.random() * 4); break;
     case "golden": target = 1 + Math.floor(Math.random() * 2); break;
     case "buys": target = 2 + Math.floor(Math.random() * 4); break;
-    default: target = Math.max(100, Math.floor(perSecondValue() * 120 + perClickValue() * 30)); break;
+    default: target = Math.max(80, Math.floor(perSecondValue() * 90 + perClickValue() * 25)); break;
   }
 
+  // Награда — примерно 30 секунд дохода (или 25 кликов), но не меньше 35 монет.
   const reward = Math.max(
-    30,
-    Math.floor(Math.max(perSecondValue() * 45, perClickValue() * 20, 60) * (0.8 + Math.random() * 0.6))
+    35,
+    Math.floor(Math.max(perSecondValue() * 30, perClickValue() * 25, 35) * (0.85 + Math.random() * 0.3))
   );
 
   return { kind, target, start: questCounter(kind), reward };
