@@ -10,12 +10,23 @@ const OLD_KEYS = ["clicker-save-v3", "clicker-save-v2", "clicker-save"];
 const DAY = 24 * 60 * 60 * 1000;
 
 // ---------- Настройки баланса ----------
-const CRIT_CHANCE = 0.1;
-const CRIT_MULT = 10;
-const PRESTIGE_BONUS = 0.2;
-const FIRST_STAR_AT = 1000;
+const CRIT_CHANCE = 0.08;
+const CRIT_MULT = 8;
+const FIRST_STAR_AT = 3000;
 const OFFLINE_CAP_SECONDS = 8 * 60 * 60;
-const OFFLINE_BASE_RATE = 0.5;
+const OFFLINE_BASE_RATE = 0.4;
+
+// Уровни перерождения: общее число звёзд даёт множитель к доходу.
+const PRESTIGE_TIERS = [
+  { stars: 0, mult: 1 },
+  { stars: 10, mult: 1.5 },
+  { stars: 25, mult: 2 },
+  { stars: 50, mult: 3 },
+  { stars: 100, mult: 4.5 },
+  { stars: 200, mult: 7 },
+  { stars: 400, mult: 11 },
+  { stars: 800, mult: 18 },
+];
 
 // ---------- Улучшения ----------
 // type:
@@ -26,36 +37,37 @@ const OFFLINE_BASE_RATE = 0.5;
 //   goldenFreq   — чаще золотые монеты
 //   goldenBonus  — больше бонус золотых монет
 const UPGRADES = [
-  { id: "autoclick", type: "auto", clickBased: true, name: "🤖 Автоклик", baseCost: 10, costMult: 1.5, amount: 1 },
-  { id: "finger", type: "click", name: "💪 Сильный палец", baseCost: 25, costMult: 2.0, amount: 1 },
-  { id: "farm", type: "auto", name: "🌾 Ферма", baseCost: 150, costMult: 1.7, amount: 8 },
-  { id: "mega", type: "click", name: "🦾 Мега-палец", baseCost: 250, costMult: 2.5, amount: 5 },
-  { id: "critchance", type: "critChance", name: "🎯 Точный глаз", baseCost: 400, costMult: 1.9, amount: 0.01 },
-  { id: "critmult", type: "critMult", name: "💥 Тяжёлый удар", baseCost: 900, costMult: 2.3, amount: 0.5 },
-  { id: "goldfreq", type: "goldenFreq", name: "🧲 Магнит", baseCost: 1500, costMult: 1.9, amount: 0.08 },
-  { id: "factory", type: "auto", name: "🏭 Фабрика", baseCost: 2000, costMult: 1.9, amount: 50 },
-  { id: "goldbonus", type: "goldenBonus", name: "🍀 Удача", baseCost: 2500, costMult: 2.0, amount: 0.15 },
-  { id: "cyber", type: "click", name: "⚡ Кибер-рука", baseCost: 5000, costMult: 3.0, amount: 25 },
-  { id: "bank", type: "auto", name: "🏦 Банк", baseCost: 20000, costMult: 1.9, amount: 400 },
-  { id: "neural", type: "click", name: "🧠 Нейро-палец", baseCost: 100000, costMult: 2.4, amount: 200 },
-  { id: "space", type: "auto", name: "🚀 Космопорт", baseCost: 250000, costMult: 1.9, amount: 3000 },
-  { id: "quantum", type: "auto", name: "⚛️ Квантовый завод", baseCost: 3000000, costMult: 1.85, amount: 25000 },
+  { id: "autoclick", type: "auto", clickBased: true, name: "🤖 Автоклик", baseCost: 20, costMult: 1.55, amount: 1 },
+  { id: "finger", type: "click", name: "💪 Сильный палец", baseCost: 40, costMult: 2.0, amount: 1 },
+  { id: "farm", type: "auto", name: "🌾 Ферма", baseCost: 300, costMult: 1.75, amount: 6 },
+  { id: "mega", type: "click", name: "🦾 Мега-палец", baseCost: 800, costMult: 2.35, amount: 4 },
+  { id: "critchance", type: "critChance", name: "🎯 Точный глаз", baseCost: 1500, costMult: 1.9, amount: 0.01 },
+  { id: "critmult", type: "critMult", name: "💥 Тяжёлый удар", baseCost: 3000, costMult: 2.25, amount: 0.5 },
+  { id: "factory", type: "auto", name: "🏭 Фабрика", baseCost: 5000, costMult: 1.9, amount: 35 },
+  { id: "goldfreq", type: "goldenFreq", name: "🧲 Магнит", baseCost: 6000, costMult: 1.9, amount: 0.06 },
+  { id: "goldbonus", type: "goldenBonus", name: "🍀 Удача", baseCost: 12000, costMult: 2.0, amount: 0.1 },
+  { id: "cyber", type: "click", name: "⚡ Кибер-рука", baseCost: 15000, costMult: 2.8, amount: 20 },
+  { id: "bank", type: "auto", name: "🏦 Банк", baseCost: 40000, costMult: 1.9, amount: 300 },
+  { id: "neural", type: "click", name: "🧠 Нейро-палец", baseCost: 200000, costMult: 2.5, amount: 120 },
+  { id: "space", type: "auto", name: "🚀 Космопорт", baseCost: 1000000, costMult: 1.9, amount: 2200 },
+  { id: "quantum", type: "auto", name: "⚛️ Квантовый завод", baseCost: 10000000, costMult: 1.85, amount: 15000 },
 ];
 
 // ---------- Магазин звёзд ----------
+// Цена растёт с каждым уровнем: base + step * уровень.
 const STAR_SHOP = [
-  { id: "startCoins", name: "💰 Стартовый капитал", desc: "+2 500 монет после перерождения", cost: 1, max: 10 },
-  { id: "click", name: "👆 Сила клика", desc: "+10% к силе клика", cost: 2, max: 10 },
-  { id: "auto", name: "⚙️ Автоматизация", desc: "+10% к авто-доходу", cost: 2, max: 10 },
-  { id: "crit", name: "🎯 Меткость", desc: "+1% к шансу крита", cost: 1, max: 10 },
-  { id: "offline", name: "🌙 Офлайн-доход", desc: "+10% к офлайн-доходу", cost: 1, max: 5 },
+  { id: "startCoins", name: "💰 Стартовый капитал", desc: "+2 500 монет после перерождения", base: 1, step: 1, max: 10 },
+  { id: "click", name: "👆 Сила клика", desc: "+10% к силе клика", base: 1, step: 1, max: 10 },
+  { id: "auto", name: "⚙️ Автоматизация", desc: "+10% к авто-доходу", base: 1, step: 1, max: 10 },
+  { id: "crit", name: "🎯 Меткость", desc: "+1% к шансу крита", base: 1, step: 1, max: 10 },
+  { id: "offline", name: "🌙 Офлайн-доход", desc: "+8% к офлайн-доходу", base: 2, step: 2, max: 5 },
 ];
 
 // ---------- Магазин реликвий ----------
 const RELIC_SHOP = [
-  { id: "auto", name: "♾️ Вечный двигатель", desc: "+25% к авто-доходу", max: 10 },
-  { id: "golden", name: "🍀 Золотая жила", desc: "+25% к бонусу монет", max: 10 },
-  { id: "offline", name: "🌌 Глубокий сон", desc: "+10% к офлайн-доходу", max: 5 },
+  { id: "auto", name: "♾️ Вечный двигатель", desc: "+20% к авто-доходу", max: 5 },
+  { id: "golden", name: "🍀 Золотая жила", desc: "+20% к бонусу монет", max: 5 },
+  { id: "offline", name: "🌌 Глубокий сон", desc: "+8% к офлайн-доходу", max: 3 },
 ];
 
 // ---------- Достижения ----------
@@ -87,7 +99,7 @@ const ACHIEVEMENTS = [
   { id: "rebirth1", name: "Новая жизнь", desc: "Переродись впервые", check: () => rebirths >= 1 },
   { id: "rebirth10", name: "Круговорот", desc: "10 перерождений", check: () => rebirths >= 10 },
   { id: "rebirth25", name: "Вечный", desc: "25 перерождений", check: () => rebirths >= 25 },
-  { id: "stars100", name: "Звёздный", desc: "Собери 100 звёзд", check: () => prestigeStars >= 100 },
+  { id: "stars50", name: "Звёздный", desc: "Собери 50 звёзд", check: () => prestigeStars >= 50 },
   { id: "offline", name: "Сон с пользой", desc: "Получи офлайн-доход", check: () => offlineCollected >= 1 },
 ];
 
@@ -139,6 +151,7 @@ let modalOpen = false;
 
 // ---------- Элементы ----------
 const scoreEl = document.getElementById("score");
+const tabScoreEl = document.getElementById("tab-score");
 const perClickEl = document.getElementById("per-click");
 const perSecondEl = document.getElementById("per-second");
 const critChanceEl = document.getElementById("crit-chance");
@@ -164,6 +177,7 @@ const starFillEl = document.getElementById("star-fill");
 const prestigeHintEl = document.getElementById("prestige-hint");
 const prestigeBtn = document.getElementById("prestige-btn");
 const starShopEl = document.getElementById("star-shop");
+const tierListEl = document.getElementById("tier-list");
 const relicShopEl = document.getElementById("relic-shop");
 const relicInfoEl = document.getElementById("relic-info");
 const bestRunsEl = document.getElementById("best-runs");
@@ -176,8 +190,20 @@ const chartEl = document.getElementById("chart");
 const resetBtn = document.getElementById("reset-btn");
 
 // ---------- Вычисления ----------
+function prestigeTier() {
+  let tier = PRESTIGE_TIERS[0];
+  for (const t of PRESTIGE_TIERS) {
+    if (prestigeStars >= t.stars) tier = t;
+  }
+  return tier;
+}
+
+function nextPrestigeTier() {
+  return PRESTIGE_TIERS.find((t) => t.stars > prestigeStars) || null;
+}
+
 function prestigeMultiplier() {
-  return 1 + PRESTIGE_BONUS * prestigeStars;
+  return prestigeTier().mult;
 }
 
 function starClickFactor() {
@@ -189,11 +215,11 @@ function starAutoFactor() {
 }
 
 function relicAutoFactor() {
-  return 1 + 0.25 * (relicLevels.auto || 0);
+  return 1 + 0.2 * (relicLevels.auto || 0);
 }
 
 function goldenFactor() {
-  return (1 + 0.15 * (levels.goldbonus || 0)) * (1 + 0.25 * (relicLevels.golden || 0));
+  return (1 + 0.1 * (levels.goldbonus || 0)) * (1 + 0.2 * (relicLevels.golden || 0));
 }
 
 function rageActive() {
@@ -201,7 +227,7 @@ function rageActive() {
 }
 
 function rageMultiplier() {
-  return rageActive() ? 7 : 1;
+  return rageActive() ? 5 : 1;
 }
 
 function basePerClick() {
@@ -235,7 +261,7 @@ function perSecondValue() {
 
 function critChanceValue() {
   const c = CRIT_CHANCE + 0.01 * (levels.critchance || 0) + 0.01 * (starShop.crit || 0);
-  return Math.min(0.75, c);
+  return Math.min(0.6, c);
 }
 
 function critMultValue() {
@@ -256,17 +282,17 @@ function prestigeGain() {
 }
 
 function offlineRate() {
-  return Math.min(1, OFFLINE_BASE_RATE + 0.1 * (starShop.offline || 0) + 0.1 * (relicLevels.offline || 0));
+  return Math.min(1, OFFLINE_BASE_RATE + 0.08 * (starShop.offline || 0) + 0.08 * (relicLevels.offline || 0));
 }
 
 function goldenBonus() {
-  const base = Math.max(10, Math.ceil(perSecondValue() * 30), Math.ceil(perClickValue() * 20));
+  const base = Math.max(8, Math.ceil(perSecondValue() * 12), Math.ceil(perClickValue() * 10));
   return Math.ceil(base * goldenFactor());
 }
 
 function goldenInterval() {
-  const base = 15000 + Math.random() * 15000;
-  const reduce = Math.min(0.6, (levels.goldfreq || 0) * 0.08);
+  const base = 20000 + Math.random() * 20000;
+  const reduce = Math.min(0.6, (levels.goldfreq || 0) * 0.06);
   return base * (1 - reduce);
 }
 
@@ -577,7 +603,7 @@ async function doPrestige() {
   const ok = await openModal({
     title: "Переродиться?",
     body: `<p>Ты получишь <b>+${gain} ⭐</b>.</p>
-      <p class="muted small">Монеты и улучшения сбросятся. Рекорд, достижения, магазины и бонус к доходу останутся.</p>`,
+      <p class="muted small">Звёзды повышают уровень множителя и тратятся в магазине звёзд. Монеты и улучшения сбросятся, а рекорд, достижения, магазины и множитель останутся.</p>`,
     buttons: [
       { label: "Отмена", value: false },
       { label: `Переродиться (+${gain} ⭐)`, value: true, primary: true },
@@ -589,12 +615,13 @@ async function doPrestige() {
   bestRuns.sort((a, b) => b.score - a.score);
   bestRuns = bestRuns.slice(0, 5);
 
+  const multBefore = prestigeMultiplier();
   prestigeStars += gain;
   starBank += gain;
   rebirths += 1;
 
   let relicGain = 0;
-  if (rebirths % 5 === 0) {
+  if (rebirths % 3 === 0) {
     relics += 1;
     relicGain = 1;
   }
@@ -608,7 +635,7 @@ async function doPrestige() {
   comboLast = 0;
   rageUntil = 0;
   discount = null;
-  nextDiscountAt = Date.now() + 45000 + Math.random() * 45000;
+  nextDiscountAt = Date.now() + 60000 + Math.random() * 60000;
 
   removeGoldenCoin();
   scheduleGoldenCoin();
@@ -617,6 +644,10 @@ async function doPrestige() {
     `⭐ Перерождение! +${gain} звёзд` + (relicGain ? `, +${relicGain} реликвия` : ""),
     "ach"
   );
+  const multAfter = prestigeMultiplier();
+  if (multAfter !== multBefore) {
+    showToast(`🌟 Уровень перерождения: множитель ×${formatValue(multAfter)}`, "gold");
+  }
   beep(660, 0.1, "sine", 0.04);
   beep(990, 0.2, "sine", 0.03, 0.1);
   vibrate(30);
@@ -702,8 +733,8 @@ function catchGolden(type) {
       break;
     case "rage":
       rages += 1;
-      rageUntil = Date.now() + 20000;
-      showToast("🔥 Ярость: доход ×7 на 20 секунд", "ach");
+      rageUntil = Date.now() + 15000;
+      showToast("🔥 Ярость: доход ×5 на 15 секунд", "ach");
       break;
     case "rain": {
       startCoinRain(bonus);
@@ -753,7 +784,7 @@ function startCoinRain(base) {
 function startDiscount() {
   const upgrade = UPGRADES[Math.floor(Math.random() * UPGRADES.length)];
   discount = { id: upgrade.id, until: Date.now() + 30000 };
-  nextDiscountAt = Date.now() + 45000 + Math.random() * 45000;
+  nextDiscountAt = Date.now() + 60000 + Math.random() * 60000;
   showToast(`🏷️ Скидка 30% на «${upgrade.name}» — 30 секунд`, "ach");
 }
 
@@ -800,8 +831,8 @@ function makeQuest() {
   }
 
   const reward = Math.max(
-    50,
-    Math.floor(Math.max(perSecondValue() * 60, perClickValue() * 25, 100) * (0.8 + Math.random() * 0.6))
+    30,
+    Math.floor(Math.max(perSecondValue() * 45, perClickValue() * 20, 60) * (0.8 + Math.random() * 0.6))
   );
 
   return { kind, target, start: questCounter(kind), reward };
@@ -855,11 +886,11 @@ function nextStreak() {
 }
 
 function dailyBase() {
-  return Math.max(250, Math.ceil(perSecondValue() * 900), Math.ceil(perClickValue() * 150));
+  return Math.max(150, Math.ceil(perSecondValue() * 300), Math.ceil(perClickValue() * 40));
 }
 
 function dailyRewardPreview() {
-  return Math.floor(dailyBase() * (1 + 0.25 * (nextStreak() - 1)));
+  return Math.floor(dailyBase() * (1 + 0.2 * (nextStreak() - 1)));
 }
 
 function claimDaily() {
@@ -871,7 +902,7 @@ function claimDaily() {
   dailyClaims += 1;
 
   let bonus = dailyBase();
-  bonus = Math.floor(bonus * (1 + 0.25 * (daily.streak - 1)));
+  bonus = Math.floor(bonus * (1 + 0.2 * (daily.streak - 1)));
   earn(bonus);
 
   let extra = "";
@@ -888,13 +919,18 @@ function claimDaily() {
 }
 
 // ---------- Магазин звёзд ----------
+function starShopCost(item) {
+  return item.base + item.step * (starShop[item.id] || 0);
+}
+
 function buyStar(id) {
   const item = STAR_SHOP.find((x) => x.id === id);
   if (!item) return;
   const level = starShop[id] || 0;
-  if (level >= item.max || starBank < item.cost) return;
+  const cost = starShopCost(item);
+  if (level >= item.max || starBank < cost) return;
 
-  starBank -= item.cost;
+  starBank -= cost;
   starShop[id] = level + 1;
   beep(760, 0.07, "sine", 0.03);
   showToast(`⭐ Куплено: ${item.name}`, "ach");
@@ -1002,7 +1038,7 @@ function renderBuffs() {
   let html = "";
 
   if (rageUntil > now) {
-    html += `<span class="buff rage">🔥 Ярость ×7 · ${Math.ceil((rageUntil - now) / 1000)} с</span>`;
+    html += `<span class="buff rage">🔥 Ярость ×5 · ${Math.ceil((rageUntil - now) / 1000)} с</span>`;
   }
   if (discount && now < discount.until) {
     const u = UPGRADES.find((x) => x.id === discount.id);
@@ -1092,14 +1128,25 @@ function renderDaily() {
   }
 }
 
+function renderTiers() {
+  if (!tierListEl) return;
+  tierListEl.innerHTML = PRESTIGE_TIERS.map((t, i) => {
+    const reached = prestigeStars >= t.stars;
+    const next = !reached && (i === 0 || prestigeStars >= PRESTIGE_TIERS[i - 1].stars);
+    return `<span class="tier ${reached ? "on" : ""} ${next ? "next" : ""}">${t.stars} ⭐ · ×${formatValue(t.mult)}</span>`;
+  }).join("");
+}
+
 function renderPrestige() {
   const gain = prestigeGain();
+  const tier = prestigeTier();
+  const nextTier = nextPrestigeTier();
 
   starsEl.textContent = formatNumber(prestigeStars);
   starBankEl.textContent = formatNumber(starBank);
   relicsEl.textContent = formatNumber(relics);
   rebirthsEl.textContent = formatNumber(rebirths);
-  prestigeMultEl.textContent = "×" + formatValue(prestigeMultiplier());
+  prestigeMultEl.textContent = "×" + formatValue(tier.mult);
 
   const next = FIRST_STAR_AT * Math.pow(gain + 1, 2);
   const prev = FIRST_STAR_AT * Math.pow(gain, 2);
@@ -1112,13 +1159,19 @@ function renderPrestige() {
   if (gain < 1) {
     const need = Math.max(0, Math.ceil(FIRST_STAR_AT - runEarned));
     prestigeHintEl.textContent =
-      `Заработай ещё ${formatNumber(need)} монет в этом забеге, чтобы получить первую звезду. ` +
-      `Каждая звезда даёт +${Math.round(PRESTIGE_BONUS * 100)}% к доходу.`;
+      `Заработай ещё ${formatNumber(need)} монет за этот забег, чтобы получить первую звезду. ` +
+      `Уровни: 10⭐ → ×1,5, 25⭐ → ×2, 50⭐ → ×3. Звёзды тратятся в магазине, но общее число всегда даёт множитель.`;
   } else {
     const need = Math.max(0, next - runEarned);
+    let extra = `До следующей звезды: ${formatNumber(need)}. `;
+    if (nextTier) {
+      extra += `До уровня ×${formatValue(nextTier.mult)}: ещё ${formatNumber(nextTier.stars - prestigeStars)} ⭐. `;
+    } else {
+      extra += "Достигнут максимальный уровень. ";
+    }
     prestigeHintEl.textContent =
-      `За этот забег дадут ${gain} ⭐. До следующей звезды: ${formatNumber(need)}. ` +
-      `Монеты и улучшения сбросятся, а рекорд, достижения и бонус останутся.`;
+      `За этот забег дадут ${gain} ⭐. ${extra}` +
+      `Монеты и улучшения сбросятся, а достижения и магазины останутся.`;
   }
 }
 
@@ -1126,18 +1179,19 @@ function renderStarShop() {
   starShopEl.innerHTML = STAR_SHOP.map((item) => {
     const level = starShop[item.id] || 0;
     const maxed = level >= item.max;
-    const affordable = !maxed && starBank >= item.cost;
+    const cost = starShopCost(item);
+    const affordable = !maxed && starBank >= cost;
 
     return `<button class="shop-item" data-star="${item.id}" ${affordable ? "" : "disabled"}>
       <span class="name">${item.name}</span>
       <span class="desc">${item.desc} · ур. ${level}/${item.max}</span>
-      <span class="price">${maxed ? "MAX" : item.cost + " ⭐"}</span>
+      <span class="price">${maxed ? "MAX" : cost + " ⭐"}</span>
     </button>`;
   }).join("");
 }
 
 function renderRelicShop() {
-  relicInfoEl.textContent = `Свободно реликвий: ${formatNumber(relics)} · +1 за каждые 5 перерождений.`;
+  relicInfoEl.textContent = `Свободно реликвий: ${formatNumber(relics)} · +1 за каждые 3 перерождения.`;
 
   relicShopEl.innerHTML = RELIC_SHOP.map((item) => {
     const level = relicLevels[item.id] || 0;
@@ -1188,6 +1242,8 @@ function renderStats() {
     ["Лучший доход/сек", formatValue(bestPerSecond)],
     ["Время в игре", formatDuration(playTime * 1000)],
     ["Перерождений", formatNumber(rebirths)],
+    ["Звёзд всего", formatNumber(prestigeStars)],
+    ["Множитель", "×" + formatValue(prestigeMultiplier())],
     ["Заданий выполнено", formatNumber(questsClaimed)],
     ["Рекорд забега", formatNumber(runPeak)],
     ["Авто-кликов", formatNumber(autoTaps)],
@@ -1231,6 +1287,7 @@ function updateCore() {
 
   scoreEl.textContent = formatNumber(score);
   scoreEl.title = formatFull(score) + " монет";
+  tabScoreEl.textContent = formatNumber(score);
   perClickEl.textContent = formatValue(perClickValue());
   perSecondEl.textContent = formatValue(perSecondValue());
   critChanceEl.textContent = Math.round(critChanceValue() * 100) + "%";
@@ -1255,6 +1312,7 @@ function updateUI() {
   renderQuests();
   renderDaily();
   renderPrestige();
+  renderTiers();
   renderStarShop();
   renderRelicShop();
   renderBestRuns();
@@ -1519,6 +1577,7 @@ async function resetGame() {
   quests = [makeQuest(), makeQuest(), makeQuest()];
   history.length = 0;
   rainSession += 1;
+  nextDiscountAt = Date.now() + 60000 + Math.random() * 60000;
 
   removeGoldenCoin();
   document.querySelectorAll(".rain-coin").forEach((coin) => coin.remove());
@@ -1602,6 +1661,59 @@ settingsEl.addEventListener("change", (e) => {
 
 window.addEventListener("resize", drawChart);
 
+// ---------- Перелистывание страниц ----------
+const pagerEl = document.getElementById("pager");
+const tabsEl = document.getElementById("tabs");
+const PAGE_COUNT = 2;
+let currentPage = 0;
+
+function updateTabs() {
+  tabsEl.querySelectorAll("button[data-page]").forEach((btn) => {
+    btn.classList.toggle("active", Number(btn.dataset.page) === currentPage);
+  });
+}
+
+function goToPage(index, smooth = true) {
+  currentPage = Math.max(0, Math.min(PAGE_COUNT - 1, index));
+  const left = currentPage * pagerEl.clientWidth;
+  if (smooth) pagerEl.scrollTo({ left, behavior: "smooth" });
+  else pagerEl.scrollLeft = left;
+  updateTabs();
+}
+
+tabsEl.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-page]");
+  if (btn) goToPage(Number(btn.dataset.page));
+});
+
+let pagerRaf = 0;
+pagerEl.addEventListener(
+  "scroll",
+  () => {
+    if (pagerRaf) return;
+    pagerRaf = requestAnimationFrame(() => {
+      pagerRaf = 0;
+      const index = Math.round(pagerEl.scrollLeft / Math.max(1, pagerEl.clientWidth));
+      if (index !== currentPage) {
+        currentPage = index;
+        updateTabs();
+      }
+    });
+  },
+  { passive: true }
+);
+
+document.addEventListener("keydown", (e) => {
+  if (modalOpen) return;
+  if (e.target instanceof Element && e.target.matches("input, textarea, select")) return;
+  if (e.key === "ArrowRight") goToPage(currentPage + 1);
+  if (e.key === "ArrowLeft") goToPage(currentPage - 1);
+});
+
+window.addEventListener("resize", () => {
+  pagerEl.scrollLeft = currentPage * pagerEl.clientWidth;
+});
+
 // ---------- Главный цикл: раз в секунду ----------
 setInterval(() => {
   const now = Date.now();
@@ -1643,7 +1755,7 @@ function initialize() {
   pushHistory();
   drawChart();
   scheduleGoldenCoin();
-  nextDiscountAt = Date.now() + 45000 + Math.random() * 45000;
+  nextDiscountAt = Date.now() + 60000 + Math.random() * 60000;
 
   if (offline) {
     earn(offline.amount);
